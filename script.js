@@ -6,18 +6,6 @@ const registerFormBox = document.getElementById("registerForm");
 const showRegisterBtn = document.getElementById("showRegisterBtn");
 const showLoginBtn = document.getElementById("showLoginBtn");
 
-const loginForm = document.getElementById("loginFormElement");
-const registerForm = document.getElementById("registerFormElement");
-
-const loginEmail = document.getElementById("loginEmail");
-const loginPassword = document.getElementById("loginPassword");
-
-const regName = document.getElementById("regName");
-const regEmail = document.getElementById("regEmail");
-const regPassword = document.getElementById("regPassword");
-const regConfirm = document.getElementById("regConfirm");
-
-
 showRegisterBtn.addEventListener("click", () => {
     loginFormBox.style.display = "none";
     registerFormBox.style.display = "block";
@@ -27,192 +15,207 @@ showLoginBtn.addEventListener("click", () => {
     registerFormBox.style.display = "none";
     loginFormBox.style.display = "block";
 });
+/* ---------------- SHORTCUT ---------------- */
+
+const $ = id => document.getElementById(id);
+
+/* ---------------- OBJECT (PDF CONCEPT) ---------------- */
+
+const elements = {
+    loginForm: $("loginFormElement"),
+    registerForm: $("registerFormElement"),
+
+    loginEmail: $("loginEmail"),
+    loginPassword: $("loginPassword"),
+
+    regName: $("regName"),
+    regEmail: $("regEmail"),
+    regPassword: $("regPassword"),
+    regConfirm: $("regConfirm"),
+
+    captchaText: $("captchaText"),
+    captchaInput: $("captchaInput"),
+    refreshCaptcha: $("refreshCaptcha"),
+
+    otpBox: $("otpBox"),
+    otpInput: $("otpInput"),
+    verifyOtpBtn: $("verifyOtpBtn")
+};
+
+/* ---------------- VARIABLES ---------------- */
+
+let captchaValue = "";
+let generatedOTP = "";
+
+/* ---------------- FUNCTIONS ---------------- */
+
+const isValidEmail = (email = "") =>
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+
+const isStrongPassword = (password = "") =>
+    password.length >= 6;
 
 
-/* ---------------- VALIDATION FUNCTIONS ---------------- */
-
-function isValidEmail(email) {
-    const pattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    return pattern.test(email);
-}
-
-function isStrongPassword(password) {
-    return password.length >= 6;
-}
 
 
 /* ---------------- REGISTER ---------------- */
 
-registerForm.addEventListener("submit", function (e) {
+elements.registerForm.addEventListener("submit", e => {
+
     e.preventDefault();
 
-    if (regName.value.trim() === "") {
-        alert("Name is required");
-        return;
-    }
-
-    if (!isValidEmail(regEmail.value)) {
-        alert("Enter valid email address");
-        return;
-    }
-
-    if (!isStrongPassword(regPassword.value)) {
-        alert("Password must be at least 6 characters");
-        return;
-    }
-
-    if (regPassword.value !== regConfirm.value) {
-        alert("Passwords do not match");
-        return;
-    }
-
-    const userData = {
-        name: regName.value,
-        email: regEmail.value,
-        password: regPassword.value
+    const user = {
+        name: elements.regName.value.trim(),
+        email: elements.regEmail.value.trim(),
+        password: elements.regPassword.value
     };
 
-    localStorage.setItem("user", JSON.stringify(userData));
+    if (!user.name) return alert("Name required");
+
+    if (!isValidEmail(user.email))
+        return alert("Invalid email");
+
+    if (!isStrongPassword(user.password))
+        return alert("Password must be 6 characters");
+
+    if (user.password !== elements.regConfirm.value)
+        return alert("Passwords not match");
+
+    localStorage.setItem("user", JSON.stringify(user));
 
     alert("Registration Successful ✅");
 
-    registerForm.reset();
-    showLoginBtn.click();
+    elements.registerForm.reset();
+
+    /* Automatically go to login page */
+
+    loginFormBox.style.display = "block";
+    registerFormBox.style.display = "none";
+
 });
 
 
 /* ---------------- CAPTCHA ---------------- */
 
-let captchaValue = "";
+const generateCaptcha = () => {
 
-function generateCaptcha() {
     const chars =
         "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 
-    captchaValue = "";
+    const arr = Array.from({ length: 6 });
 
-    for (let i = 0; i < 6; i++) {
-        captchaValue += chars.charAt(
-            Math.floor(Math.random() * chars.length)
-        );
-    }
+    captchaValue = arr
+        .map(() => chars[Math.floor(Math.random() * chars.length)])
+        .join("");
 
-    document.getElementById("captchaText").innerText = captchaValue;
-}
+    elements.captchaText.innerText = captchaValue;
+};
 
-document
-    .getElementById("refreshCaptcha")
-    .addEventListener("click", generateCaptcha);
+elements.refreshCaptcha.addEventListener("click", generateCaptcha);
 
 window.onload = generateCaptcha;
 
 
 /* ---------------- OTP ---------------- */
 
-let generatedOTP = "";
+const sendOTP = (callback) => {
 
-function sendOTP() {
     generatedOTP =
         Math.floor(100000 + Math.random() * 900000);
 
-    alert("Your OTP is: " + generatedOTP);
-}
+    alert(`Your OTP is ${generatedOTP}`);
+
+    callback();
+};
 
 
 /* ---------------- LOGIN ---------------- */
 
-loginForm.addEventListener("submit", function (e) {
+elements.loginForm.addEventListener("submit", e => {
+
     e.preventDefault();
 
-    const captchaInput =
-        document.getElementById("captchaInput").value;
-
-    if (loginEmail.value.trim() === "") {
-        alert("Email is required");
-        return;
-    }
-
-    if (loginPassword.value.trim() === "") {
-        alert("Password is required");
-        return;
-    }
-
-    const storedUser = JSON.parse(
-        localStorage.getItem("user")
-    );
+    const storedUser =
+        JSON.parse(localStorage.getItem("user"));
 
     if (!storedUser) {
-        alert("Please register first");
+        alert("Register first");
         return;
     }
 
     if (
-        loginEmail.value === storedUser.email &&
-        loginPassword.value === storedUser.password
+        elements.loginEmail.value === storedUser.email &&
+        elements.loginPassword.value === storedUser.password
     ) {
 
-        /* CAPTCHA CHECK */
-        if (captchaInput !== captchaValue) {
-            alert("Wrong CAPTCHA ❌");
+        if (elements.captchaInput.value !== captchaValue) {
+
+            alert("Wrong Captcha");
+
             generateCaptcha();
+
             return;
         }
 
-        /* HIDE CAPTCHA */
-        document.getElementById("captchaSection").style.display =
-            "none";
+        sendOTP(() => {
 
-        /* SHOW OTP */
-        document.getElementById("otpBox").style.display =
-            "block";
+            elements.otpBox.style.display = "block";
 
-        sendOTP();
+        });
 
-    } else {
-        alert("Invalid Email or Password ❌");
     }
+
+    else {
+
+        alert("Invalid login");
+
+    }
+
 });
 
 
 /* ---------------- OTP VERIFY ---------------- */
 
-document
-    .getElementById("verifyOtpBtn")
-    .addEventListener("click", function () {
+elements.verifyOtpBtn.addEventListener("click", () => {
 
-        let userOTP =
-            document.getElementById("otpInput").value;
+    const userOTP = elements.otpInput.value;
 
-        if (userOTP == generatedOTP) {
+    if (userOTP == generatedOTP) {
 
-            alert("Login Successful ✅");
+        alert("Login Successful");
 
-            loginForm.reset();
+    }
 
-            document.getElementById("otpBox").style.display =
-                "none";
+    else {
 
-            document.getElementById("captchaSection").style.display =
-                "block";
+        alert("Wrong OTP");
 
-            generateCaptcha();
+    }
 
-        } else {
-            alert("Wrong OTP ❌");
-        }
-    });
-
-
-/* ---------------- INPUT FOCUS EFFECT ---------------- */
-
-const inputs = document.querySelectorAll("input");
-
-inputs.forEach(input => {
-    input.addEventListener("focus", () => {
-        input.style.borderColor = "#ff6b00";
-    });
-
-    input.addEventListener("blur", () => {
-        input.style.borderColor = "#ccc";
-    });
 });
+
+
+/* ---------------- ARRAY METHOD DEMO (PDF) ---------------- */
+
+const sampleUsers = [
+    { name: "Ram", age: 20 },
+    { name: "Hari", age: 25 },
+    { name: "Siva", age: 18 }
+];
+
+/* map() */
+
+const names = sampleUsers.map(user => user.name);
+
+/* filter() */
+
+const adults = sampleUsers.filter(user => user.age >= 20);
+
+/* find() */
+
+const firstAdult = sampleUsers.find(user => user.age >= 20);
+
+/* reduce() */
+
+const totalAge =
+    sampleUsers.reduce((sum, user) => sum + user.age, 0);
